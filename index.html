@@ -1,0 +1,785 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NYK | Premium Luxury Fashion</title>
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;700&family=Plus+Jakarta+Sans:wght@300;400;600;700&display=swap" rel="stylesheet">
+    
+    <style>
+        body { font-family: 'Plus Jakarta Sans', sans-serif; background-color: #0B0B0B; color: #F3F4F6; }
+        .font-luxury { font-family: 'Cinzel', serif; }
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: #0B0B0B; }
+        ::-webkit-scrollbar-thumb { background: #C5A880; border-radius: 10px; }
+    </style>
+</head>
+<body x-data="nykApp()" x-init="initApp()" class="overflow-x-hidden">
+
+    <nav class="fixed top-0 left-0 w-full z-50 bg-[#0B0B0B]/80 backdrop-blur-md border-b border-white/5 px-6 py-4 flex justify-between items-center">
+        <a href="#" class="font-luxury text-2xl font-bold tracking-widest text-[#C5A880]">NYK</a>
+        <div class="flex items-center gap-6">
+            <button @click="handleGoogleSignIn()" class="text-sm tracking-wide hover:text-[#C5A880] transition flex items-center gap-2 border border-white/10 px-4 py-2 rounded-full bg-white/5">
+                <span class="w-2 h-2 rounded-full" :class="userAccount ? 'bg-emerald-500' : 'bg-rose-500'"></span>
+                <span x-text="userAccount ? `Hello, ${userAccount.name}` : 'Sign In with Google'"></span>
+            </button>
+            
+            <button @click="isCartOpen = true" class="relative p-2 bg-white/5 rounded-full hover:bg-white/10 transition">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 text-[#C5A880]" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z" /></svg>
+                <span x-show="cart.length > 0" x-text="cart.reduce((sum, item) => sum + item.qty, 0)" class="absolute -top-1 -right-1 bg-rose-600 text-white text-xs w-5 h-5 rounded-full flex items-center justify-center font-bold"></span>
+            </button>
+
+            <button @click="isAdminModalOpen = true" class="text-xs uppercase tracking-widest text-white/40 hover:text-[#C5A880] transition border-l border-white/10 pl-4">Admin Portal</button>
+        </div>
+    </nav>
+
+    <main x-show="!viewingAdmin" x-transition:enter="transition ease-out duration-500" class="pt-20">
+        
+        <section class="min-h-screen flex flex-col justify-center items-center px-4 relative">
+            <div class="absolute inset-0 bg-[radial-gradient(circle_at_center,rgba(197,168,128,0.08)_0%,transparent_60%)] pointer-events-none"></div>
+            
+            <h1 class="font-luxury text-[14vw] md:text-[12rem] font-bold tracking-widest text-transparent bg-clip-text bg-gradient-to-b from-white via-neutral-400 to-neutral-800 drop-shadow-[0_10px_50px_rgba(197,168,128,0.15)] leading-none select-none opacity-90 animate-pulse">
+                NYK
+            </h1>
+            
+            <div class="w-full max-w-2xl mt-12 relative group px-4">
+                <input type="text" x-model="searchQuery" placeholder="Search bespoke collections..." class="w-full bg-white/5 border border-white/10 rounded-full px-8 py-5 pl-14 text-white focus:outline-none focus:border-[#C5A880] focus:ring-1 focus:ring-[#C5A880] transition-all backdrop-blur-sm shadow-2xl text-lg">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 absolute left-8 top-5.5 text-white/40 group-focus-within:text-[#C5A880] transition" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" /></svg>
+            </div>
+        </section>
+
+        <section class="py-24 px-6 max-w-7xl mx-auto">
+            <h2 class="font-luxury text-3xl md:text-5xl text-center mb-16 tracking-widest"><span class="text-[#C5A880]">SELECT</span> CATEGORIES</h2>
+            <div class="grid grid-cols-2 lg:grid-cols-4 gap-6">
+                
+                <template x-for="cat in ['Shoes', 'Cloth', 'Watch', 'Jewellery']">
+                    <div @click="activeCategory = cat; scrollTo('category-display')" class="group relative h-96 rounded-2xl overflow-hidden cursor-pointer border border-white/5 hover:border-[#C5A880]/40 transition-all duration-500 shadow-xl">
+                        <div class="absolute inset-0 bg-neutral-900 transition-transform duration-700 group-hover:scale-110 flex items-center justify-center text-8xl opacity-30">
+                            <span x-text="cat === 'Shoes' ? '👟' : cat === 'Cloth' ? '👔' : cat === 'Watch' ? '⌚' : '💎'"></span>
+                        </div>
+                        <div class="absolute inset-0 bg-gradient-to-t from-black via-black/40 to-transparent z-10"></div>
+                        <div class="absolute bottom-8 left-6 right-6 z-20">
+                            <h3 x-text="cat" class="font-luxury text-2xl font-bold tracking-widest text-white group-hover:text-[#C5A880] transition"></h3>
+                            <p class="text-xs text-white/50 mt-1 tracking-wider uppercase">Explore Premium Range &rarr;</p>
+                        </div>
+                    </div>
+                </template>
+
+            </div>
+        </section>
+
+        <section id="category-display" class="py-24 bg-neutral-950/50 border-y border-white/5 min-h-[500px] px-6">
+            <div class="max-w-7xl mx-auto">
+                <div class="flex justify-between items-end mb-12 border-b border-white/5 pb-4">
+                    <div>
+                        <p class="text-xs tracking-widest text-[#C5A880] uppercase">Browsing Collection</p>
+                        <h2 class="font-luxury text-3xl font-bold tracking-widest mt-1" x-text="activeCategory"></h2>
+                    </div>
+                    <span class="text-sm text-white/40 tracking-wider" x-text="`${filteredProducts().length} Curated Masterpieces`"></span>
+                </div>
+
+                <template x-if="filteredProducts().length === 0">
+                    <div class="text-center py-24 flex flex-col items-center justify-center">
+                        <span class="text-6xl mb-4 animate-bounce">✨</span>
+                        <h3 class="font-luxury text-4xl text-white/80 tracking-widest font-bold">COMING SOON</h3>
+                        <p class="text-white/40 mt-2 max-w-sm">Our craftsmen are designing exclusive premium arrivals for this collection. Stay tuned.</p>
+                    </div>
+                </template>
+
+                <div class="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-4 gap-8">
+                    <template x-for="product in filteredProducts()" :key="product.id">
+                        <div class="bg-[#121212] border border-white/5 rounded-2xl p-4 flex flex-col justify-between hover:shadow-[0_10px_30px_rgba(0,0,0,0.5)] transition group">
+                            <div>
+                                <div class="relative h-64 w-full rounded-xl bg-neutral-900 overflow-hidden mb-4 flex items-center justify-center">
+                                    <template x-if="product.images && product.images.length > 0">
+                                        <img :src="product.images[0]" class="object-cover h-full w-full group-hover:scale-105 transition duration-500">
+                                    </template>
+                                    <template x-if="!product.images || product.images.length === 0">
+                                        <span class="text-xs text-white/20 uppercase tracking-widest">Premium Image Placeholder</span>
+                                    </template>
+                                    <span class="absolute top-3 right-3 bg-black/60 backdrop-blur-md text-[#C5A880] px-3 py-1 text-xs font-semibold rounded-full border border-white/10" x-text="`Qty: ${product.quantity}`"></span>
+                                </div>
+                                <h4 class="font-luxury text-lg font-bold tracking-wide text-white" x-text="product.name"></h4>
+                                <p class="text-xs text-[#C5A880] mt-1 font-medium" x-text="`Material: ${product.material} | Colour: ${product.colour}`"></p>
+                                <p class="text-sm text-white/60 line-clamp-2 mt-2" x-text="product.description"></p>
+                            </div>
+                            <div class="mt-6">
+                                <div class="flex justify-between items-center mb-4">
+                                    <span class="text-xl font-bold tracking-tight text-white" x-text="`₹${product.price}`"></span>
+                                </div>
+                                <button @click="addToCart(product)" class="w-full bg-[#C5A880] hover:bg-[#b0936b] text-black font-semibold tracking-wider py-3 px-4 rounded-xl text-xs uppercase transition-all shadow-lg active:scale-95">
+                                    Add to Cart
+                                </button>
+                            </div>
+                        </div>
+                    </template>
+                </div>
+            </div>
+        </section>
+
+        <section class="py-24 px-6 max-w-6xl mx-auto grid grid-cols-1 lg:grid-cols-2 gap-16">
+            <div>
+                <p class="text-xs tracking-widest text-[#C5A880] uppercase mb-2">Got Questions?</p>
+                <h2 class="font-luxury text-3xl font-bold tracking-widest mb-10">FREQUENTLY ASKED</h2>
+                
+                <div class="space-y-4" x-data="{ activeFaq: null }">
+                    <div class="border border-white/5 rounded-xl bg-white/5 overflow-hidden">
+                        <button @click="activeFaq = activeFaq === 1 ? null : 1" class="w-full p-5 text-left font-semibold flex justify-between items-center hover:bg-white/5 transition">
+                            <span>How long does secure high-priority delivery take?</span>
+                            <span class="text-[#C5A880]" x-text="activeFaq === 1 ? '−' : '+'"></span>
+                        </button>
+                        <div x-show="activeFaq === 1" class="p-5 text-sm text-white/60 border-t border-white/5 bg-black/20" x-transition>
+                            Premium boutique items are dispatched via express insured air courier within 2-4 business days across all states in India.
+                        </div>
+                    </div>
+                    <div class="border border-white/5 rounded-xl bg-white/5 overflow-hidden">
+                        <button @click="activeFaq = activeFaq === 2 ? null : 2" class="w-full p-5 text-left font-semibold flex justify-between items-center hover:bg-white/5 transition">
+                            <span>Are the materials authentic luxury variants?</span>
+                            <span class="text-[#C5A880]" x-text="activeFaq === 2 ? '−' : '+'"></span>
+                        </button>
+                        <div x-show="activeFaq === 2" class="p-5 text-sm text-white/60 border-t border-white/5 bg-black/20" x-transition>
+                            Yes. Every creation structuralizes handpicked full-grain bespoke fibers, Japanese high-grade horology movements, and custom metallic accents.
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div>
+                <p class="text-xs tracking-widest text-[#C5A880] uppercase mb-2">Client Testimonials</p>
+                <h2 class="font-luxury text-3xl font-bold tracking-widest mb-10">THE NYK JOURNAL</h2>
+                
+                <div class="grid grid-cols-1 gap-6">
+                    <div class="bg-[#121212] border border-white/5 rounded-2xl p-6 relative">
+                        <div class="flex text-amber-400 text-sm mb-3">★★★★★</div>
+                        <p class="text-sm italic text-white/80">"The bespoke shoes ordered exceeded expectations. The build density, stitching, premium alignment, and pure carbon finish feel extraordinary."</p>
+                        <h4 class="text-xs uppercase font-bold tracking-widest text-[#C5A880] mt-4">— Vikram Malhotra, Mumbai</h4>
+                    </div>
+                    <div class="bg-[#121212] border border-white/5 rounded-2xl p-6 relative">
+                        <div class="flex text-amber-400 text-sm mb-3">★★★★★</div>
+                        <p class="text-sm italic text-white/80">"Timeless luxury. The chronographs are heavy, beautiful, and get recognized immediately. Shipping was fast."</p>
+                        <h4 class="text-xs uppercase font-bold tracking-widest text-[#C5A880] mt-4">— Ananya S., Delhi</h4>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <footer class="bg-black border-t border-white/5 py-16 px-6 text-center">
+            <div class="max-w-4xl mx-auto space-y-6">
+                <h2 class="font-luxury text-3xl font-bold tracking-widest text-[#C5A880]">NYK ESSENCE</h2>
+                <p class="text-sm text-white/40 max-w-md mx-auto">For modern bespoke orders, live customization questions or wholesale distributions, contact our flagship offices directly.</p>
+                
+                <div class="flex flex-col sm:flex-row gap-6 justify-center items-center pt-6 text-sm tracking-wide">
+                    <a href="https://wa.me/918901464471" target="_blank" class="flex items-center gap-3 bg-white/5 px-6 py-3 rounded-full border border-white/10 hover:border-emerald-500/50 transition group">
+                        <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
+                        <span>Hotline / WhatsApp: <strong class="text-white group-hover:text-emerald-400">8901464471</strong></span>
+                    </a>
+                    <a href="mailto:rekha.yash.y@gmail.com" class="flex items-center gap-3 bg-white/5 px-6 py-3 rounded-full border border-white/10 hover:border-[#C5A880] transition group">
+                        <span class="w-2.5 h-2.5 rounded-full bg-amber-500"></span>
+                        <span>Google ID: <strong class="text-white group-hover:text-[#C5A880]">rekha.yash.y@gmail.com</strong></span>
+                    </a>
+                </div>
+                <p class="text-xs text-white/20 pt-12">&copy; 2026 NYK Luxury Inc. All Premium Rights Reserved.</p>
+            </div>
+        </footer>
+
+    </main>
+
+    <main x-show="viewingAdmin" x-transition:enter="transition ease-out duration-500" class="p-6 md:p-12 hidden" :class="viewingAdmin && 'block!'">
+        
+        <div class="flex flex-col md:flex-row justify-between items-start md:items-center border-b border-white/10 pb-8 mb-12 gap-4">
+            <div>
+                <span class="text-xs text-[#C5A880] tracking-widest uppercase font-bold">Secure Administrative Node</span>
+                <h1 class="font-luxury text-3xl font-bold tracking-widest mt-1">NYK SYSTEM DASHBOARD</h1>
+            </div>
+            <button @click="viewingAdmin = false" class="bg-white/5 hover:bg-white/10 border border-white/10 px-6 py-3 rounded-xl text-xs uppercase tracking-widest transition">
+                &larr; Exit to Storefront
+            </button>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-8 mb-12">
+            <div class="lg:col-span-2 bg-[#121212] border border-white/5 rounded-2xl p-6">
+                <h3 class="text-xs uppercase font-bold tracking-widest text-white/40 mb-4">Daily Revenue Scaling Matrix</h3>
+                <div class="h-64 relative w-full">
+                    <canvas id="salesChart"></canvas>
+                </div>
+            </div>
+            <div class="space-y-6">
+                <div class="bg-[#121212] border border-white/5 rounded-2xl p-6 flex flex-col justify-between h-full">
+                    <div>
+                        <h4 class="text-xs uppercase font-bold tracking-widest text-white/40">Total Live Inventory Stock</h4>
+                        <p class="text-5xl font-light tracking-tight mt-4 text-[#C5A880]" x-text="products.reduce((sum, p) => sum + parseInt(p.quantity || 0), 0)"></p>
+                    </div>
+                    <div class="border-t border-white/5 pt-4 mt-6">
+                        <h4 class="text-xs uppercase font-bold tracking-widest text-white/40">Total Sales Registered</h4>
+                        <p class="text-3xl font-bold mt-2 text-emerald-400" x-text="`₹${orders.reduce((sum, o) => sum + o.total, 0)}`"></p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-12">
+            
+            <div class="bg-[#121212] border border-white/5 rounded-2xl p-6 h-fit">
+                <h3 class="font-luxury text-xl font-bold tracking-wider text-[#C5A880] mb-6 border-b border-white/5 pb-2">ADD NEW INVENTORY</h3>
+                
+                <form @submit.prevent="uploadProduct()" class="space-y-4">
+                    <div x-show="adminFormError" class="p-4 bg-rose-950/50 border border-rose-800 text-rose-300 rounded-xl text-sm font-bold text-center uppercase tracking-widest" x-text="adminFormError"></div>
+
+                    <div>
+                        <label class="text-xs text-white/40 uppercase tracking-widest block mb-1">Product Name</label>
+                        <input type="text" x-model="newProduct.name" class="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 focus:outline-none focus:border-[#C5A880] text-sm">
+                    </div>
+                    <div>
+                        <label class="text-xs text-white/40 uppercase tracking-widest block mb-1">Product Description</label>
+                        <textarea x-model="newProduct.description" rows="2" class="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 focus:outline-none focus:border-[#C5A880] text-sm"></textarea>
+                    </div>
+                    <div class="grid grid-cols-2 gap-4">
+                        <div>
+                            <label class="text-xs text-white/40 uppercase tracking-widest block mb-1">Category</label>
+                            <select x-model="newProduct.category" class="w-full bg-[#121212] border border-white/10 rounded-xl px-4 py-3 focus:outline-none focus:border-[#C5A880] text-sm text-white">
+                                <option value="Shoes">Shoes</option>
+                                <option value="Cloth">Cloth</option>
+                                <option value="Watch">Watch</option>
+                                <option value="Jewellery">Jewellery</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="text-xs text-white/40 uppercase tracking-widest block mb-1">Price (₹)</label>
+                            <input type="number" x-model="newProduct.price" class="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 focus:outline-none focus:border-[#C5A880] text-sm">
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-3 gap-2">
+                        <div>
+                            <label class="text-xs text-white/40 uppercase tracking-widest block mb-1">Colour</label>
+                            <input type="text" x-model="newProduct.colour" class="w-full bg-white/5 border border-white/10 rounded-xl px-3 py-3 focus:outline-none focus:border-[#C5A880] text-sm">
+                        </div>
+                        <div>
+                            <label class="text-xs text-white/40 uppercase tracking-widest block mb-1">Material</label>
+                            <input type="text" x-model="newProduct.material" class="w-full bg-white/5 border border-white/10 rounded-xl px-3 py-3 focus:outline-none focus:border-[#C5A880] text-sm">
+                        </div>
+                        <div>
+                            <label class="text-xs text-white/40 uppercase tracking-widest block mb-1">Quantity</label>
+                            <input type="number" x-model="newProduct.quantity" class="w-full bg-white/5 border border-white/10 rounded-xl px-3 py-3 focus:outline-none focus:border-[#C5A880] text-sm">
+                        </div>
+                    </div>
+                    <div>
+                        <label class="text-xs text-white/40 uppercase tracking-widest block mb-1">Upload Gallery Images (Select Multiple)</label>
+                        <input type="file" id="productImages" multiple accept="image/*" @change="handleImageSelection" class="w-full text-xs text-white/40 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-xs file:font-semibold file:bg-[#C5A880] file:text-black hover:file:bg-[#b0936b] cursor-pointer">
+                        <div class="flex gap-2 mt-2 flex-wrap">
+                            <template x-for="img in newProduct.images">
+                                <img :src="img" class="w-12 h-12 object-cover rounded border border-white/10">
+                            </template>
+                        </div>
+                    </div>
+                    <button type="submit" class="w-full bg-gradient-to-r from-[#C5A880] to-[#E5C8A0] text-black font-bold uppercase tracking-widest py-4 rounded-xl text-xs transition duration-300 shadow-lg mt-4">
+                        Upload to Live Storefront
+                    </button>
+                </form>
+            </div>
+
+            <div class="bg-[#121212] border border-white/5 rounded-2xl p-6 h-fit lg:col-span-2">
+                <h3 class="font-luxury text-xl font-bold tracking-wider text-[#C5A880] mb-6 border-b border-white/5 pb-2">MANAGED LIVE STOCK</h3>
+                
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left text-sm">
+                        <thead>
+                            <tr class="border-b border-white/10 text-white/40 text-xs uppercase tracking-wider">
+                                <th class="pb-4">Product Details</th>
+                                <th class="pb-4">Category</th>
+                                <th class="pb-4">Price</th>
+                                <th class="pb-4 text-center">Stock Quantity</th>
+                                <th class="pb-4 text-right">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-white/5">
+                            <template x-for="p in products" :key="p.id">
+                                <tr>
+                                    <td class="py-4 flex items-center gap-3">
+                                        <div class="w-10 h-10 bg-neutral-800 rounded-lg overflow-hidden flex-shrink-0 flex items-center justify-center">
+                                            <img :src="p.images && p.images[0] ? p.images[0] : ''" class="object-cover w-full h-full fallback-hidden" onerror="this.style.display='none'">
+                                        </div>
+                                        <div>
+                                            <div class="font-bold text-white" x-text="p.name"></div>
+                                            <div class="text-xs text-white/40" x-text="`Col: ${p.colour} | Mat: ${p.material}`"></div>
+                                        </div>
+                                    </td>
+                                    <td class="py-4 text-white/60" x-text="p.category"></td>
+                                    <td class="py-4 font-semibold text-white" x-text="`₹${p.price}`"></td>
+                                    <td class="py-4">
+                                        <div class="flex items-center justify-center gap-2">
+                                            <button @click="updateStock(p.id, -1)" class="w-7 h-7 rounded bg-white/5 border border-white/10 flex items-center justify-center font-bold text-white hover:bg-white/10">-</button>
+                                            <span class="w-8 text-center font-semibold text-white" x-text="p.quantity"></span>
+                                            <button @click="updateStock(p.id, 1)" class="w-7 h-7 rounded bg-white/5 border border-white/10 flex items-center justify-center font-bold text-white hover:bg-white/10">+</button>
+                                        </div>
+                                    </td>
+                                    <td class="py-4 text-right">
+                                        <button @click="deleteProduct(p.id)" class="text-rose-500 hover:text-rose-400 text-xs font-semibold uppercase tracking-wider">Delete</button>
+                                    </td>
+                                </tr>
+                            </template>
+                            <template x-if="products.length === 0">
+                                <tr>
+                                    <td colspan="5" class="text-center py-8 text-white/30">No products active on storefront. Add inventory above.</td>
+                                </tr>
+                            </template>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div class="bg-[#121212] border border-white/5 rounded-2xl p-6 lg:col-span-3">
+                <h3 class="font-luxury text-xl font-bold tracking-wider text-[#C5A880] mb-6 border-b border-white/5 pb-2">LIVE COMPLETED INCOMING ORDERS</h3>
+                <div class="space-y-4">
+                    <template x-for="o in orders" :key="o.id">
+                        <div class="bg-black/40 border border-white/5 rounded-xl p-6 grid grid-cols-1 md:grid-cols-3 gap-6">
+                            <div>
+                                <span class="text-xs uppercase px-2 py-1 rounded bg-emerald-950 text-emerald-400 font-bold border border-emerald-800">Payment Verified</span>
+                                <div class="text-xs text-white/40 mt-3" x-text="`Order ID: ${o.id}`"></div>
+                                <div class="text-xs text-[#C5A880] mt-1" x-text="`Timestamp: ${o.date}`"></div>
+                                <div class="text-lg font-bold text-white mt-2" x-text="`Total Processing: ₹${o.total}`"></div>
+                            </div>
+                            <div>
+                                <h4 class="text-xs uppercase font-bold text-white/40 tracking-widest mb-2">Shipping Credentials</h4>
+                                <p class="text-sm font-semibold text-white" x-text="o.customerName"></p>
+                                <p class="text-sm text-white/70 mt-1" x-text="`Ph: ${o.phone}`"></p>
+                                <p class="text-xs text-white/50 mt-2 bg-white/5 p-2 rounded border border-white/5" x-text="`Address: ${o.address}, ${o.district}, ${o.state}`"></p>
+                            </div>
+                            <div>
+                                <h4 class="text-xs uppercase font-bold text-white/40 tracking-widest mb-2">Purchased Items</h4>
+                                <div class="space-y-1">
+                                    <template x-for="item in o.items">
+                                        <div class="text-xs text-white/80 flex justify-between">
+                                            <span x-text="item.name"></span>
+                                            <span class="text-[#C5A880]" x-text="`x${item.qty}`"></span>
+                                        </div>
+                                    </template>
+                                </div>
+                            </div>
+                        </div>
+                    </template>
+                    <template x-if="orders.length === 0">
+                        <div class="text-center py-12 text-white/30">Waiting for live automated checkouts...</div>
+                    </template>
+                </div>
+            </div>
+
+        </div>
+    </main>
+
+    <div x-show="isCartOpen" class="fixed inset-0 z-50 overflow-hidden hidden" :class="isCartOpen && 'block!'" aria-labelledby="slide-over-title" role="dialog" aria-modal="true">
+        <div class="absolute inset-0 overflow-hidden">
+            <div class="absolute inset-0 bg-black/60 backdrop-blur-sm transition-opacity" @click="isCartOpen = false"></div>
+            
+            <div class="pointer-events-none fixed inset-y-0 right-0 flex max-w-full pl-10">
+                <div class="pointer-events-auto w-screen max-w-md bg-[#0F0F0F] border-l border-white/10 shadow-2xl flex flex-col justify-between">
+                    
+                    <div class="p-6 overflow-y-auto flex-1">
+                        <div class="flex items-start justify-between border-b border-white/5 pb-4 mb-6">
+                            <h2 class="font-luxury text-xl font-bold tracking-widest text-[#C5A880]">SHOPPING BAG</h2>
+                            <button @click="isCartOpen = false" class="text-white/40 hover:text-white font-bold text-lg">&times;</button>
+                        </div>
+
+                        <div class="space-y-6">
+                            
+                            <template x-if="checkoutStep === 'review'">
+                                <div class="space-y-4">
+                                    <template x-for="item in cart" :key="item.id">
+                                        <div class="flex items-center gap-4 bg-white/5 p-3 rounded-xl border border-white/5">
+                                            <div class="w-16 h-16 bg-neutral-800 rounded-lg overflow-hidden flex-shrink-0">
+                                                <img :src="item.image" class="object-cover w-full h-full" onerror="this.style.display='none'">
+                                            </div>
+                                            <div class="flex-1">
+                                                <h4 class="font-medium text-sm text-white" x-text="item.name"></h4>
+                                                <p class="text-xs text-[#C5A880]" x-text="`₹${item.price} | Qty: ${item.qty}`"></p>
+                                            </div>
+                                            <button @click="removeFromCart(item.id)" class="text-xs text-rose-500 hover:text-rose-400">Remove</button>
+                                        </div>
+                                    </template>
+                                    <template x-if="cart.length === 0">
+                                        <p class="text-center py-12 text-white/30 text-sm">Your shopping bag is currently empty.</p>
+                                    </template>
+                                </div>
+                            </template>
+
+                            <template x-if="checkoutStep === 'address'">
+                                <div class="space-y-4">
+                                    <h3 class="text-xs uppercase tracking-widest text-[#C5A880] font-bold">Delivery Parameters</h3>
+                                    
+                                    <div>
+                                        <label class="text-xs text-white/40 uppercase block mb-1">Select State</label>
+                                        <select x-model="shippingAddress.state" @change="onStateChange()" class="w-full bg-[#1A1A1A] border border-white/10 rounded-xl px-4 py-3 text-sm text-white focus:outline-none focus:border-[#C5A880]">
+                                            <option value="">-- Choose State --</option>
+                                            <template x-for="state in Object.keys(indiaLocationMatrix)">
+                                                <option :value="state" x-text="state"></option>
+                                            </template>
+                                        </select>
+                                    </div>
+
+                                    <div>
+                                        <label class="text-xs text-white/40 uppercase block mb-1">Select District</label>
+                                        <select x-model="shippingAddress.district" :disabled="!shippingAddress.state" class="w-full bg-[#1A1A1A] border border-white/10 rounded-xl px-4 py-3 text-sm text-white focus:outline-none focus:border-[#C5A880] disabled:opacity-40">
+                                            <option value="">-- Choose District --</option>
+                                            <template x-for="dist in availableDistricts">
+                                                <option :value="dist" x-text="dist"></option>
+                                            </template>
+                                        </select>
+                                    </div>
+
+                                    <div>
+                                        <label class="text-xs text-white/40 uppercase block mb-1">Detailed House / Street Address</label>
+                                        <textarea x-model="shippingAddress.detailed" rows="2" class="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-[#C5A880]"></textarea>
+                                    </div>
+
+                                    <div>
+                                        <label class="text-xs text-white/40 uppercase block mb-1">Verified Destination Phone Number</label>
+                                        <input type="tel" x-model="shippingAddress.phone" class="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-[#C5A880]">
+                                    </div>
+                                </div>
+                            </template>
+
+                            <template x-if="checkoutStep === 'payment'">
+                                <div class="text-center space-y-6 py-6">
+                                    <div class="w-16 h-16 bg-amber-500/10 border border-[#C5A880] rounded-full flex items-center justify-center mx-auto text-2xl">💸</div>
+                                    <div>
+                                        <h3 class="font-luxury text-xl font-bold tracking-wider text-white">DEPOSIT SECURE ROUTE</h3>
+                                        <p class="text-xs text-white/40 mt-1">Please issue transaction payment directly to the registration handle</p>
+                                    </div>
+                                    
+                                    <div class="bg-white/5 p-6 rounded-2xl border border-white/5 space-y-3">
+                                        <p class="text-xs text-white/40 uppercase tracking-widest">PhonePe / WhatsApp Number</p>
+                                        <p class="text-3xl font-bold tracking-widest text-[#C5A880]">8901464471</p>
+                                        <div class="text-[10px] text-amber-400 uppercase tracking-widest font-bold">Awaiting Transaction Settlement</div>
+                                    </div>
+
+                                    <p class="text-xs text-white/40 px-4">After running transaction execution on your application device, tap the button tracking below to commit order deployment verification logs.</p>
+                                </div>
+                            </template>
+
+                            <template x-if="checkoutStep === 'success'">
+                                <div class="text-center py-16 space-y-4">
+                                    <div class="text-6xl animate-bounce">🎯</div>
+                                    <h3 class="font-luxury text-2xl font-bold tracking-widest text-emerald-400">PAYMENT DONE</h3>
+                                    <p class="text-sm text-white/60 max-w-xs mx-auto">Your digital signature receipt was authorized successfully. Admin panel nodes have intercepted your dispatch allocation metrics.</p>
+                                    <button @click="closeCheckoutWorkflow()" class="mt-6 inline-block bg-white/5 hover:bg-white/10 border border-white/10 px-6 py-2 rounded-xl text-xs uppercase tracking-widest transition">Continue Exploration</button>
+                                </div>
+                            </template>
+
+                        </div>
+                    </div>
+
+                    <div class="border-t border-white/5 p-6 bg-black/40 space-y-4" x-show="checkoutStep !== 'success'">
+                        <div class="flex justify-between text-sm font-semibold tracking-wide">
+                            <span class="text-white/40">Total Order Valuation:</span>
+                            <span class="text-xl text-white font-bold" x-text="`₹${getCartTotal()}`"></span>
+                        </div>
+
+                        <template x-if="checkoutStep === 'review' && cart.length > 0">
+                            <button @click="proceedToBuyStep()" class="w-full bg-[#C5A880] hover:bg-[#b0936b] text-black font-bold uppercase tracking-widest py-4 rounded-xl text-xs transition">
+                                Proceed to Buy
+                            </button>
+                        </template>
+
+                        <template x-if="checkoutStep === 'address'">
+                            <button @click="verifyAndGoToPayment()" class="w-full bg-[#C5A880] hover:bg-[#b0936b] text-black font-bold uppercase tracking-widest py-4 rounded-xl text-xs transition">
+                                Confirm Address & Proceed
+                            </button>
+                        </template>
+
+                        <template x-if="checkoutStep === 'payment'">
+                            <button @click="executeFinalPaymentSubmit()" class="w-full bg-emerald-500 hover:bg-emerald-600 text-black font-bold uppercase tracking-widest py-4 rounded-xl text-xs transition">
+                                I Have Paid (Confirm)
+                            </button>
+                        </template>
+                    </div>
+
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div x-show="isAdminModalOpen" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md hidden" :class="isAdminModalOpen && 'block!'" @keydown.escape.window="isAdminModalOpen = false">
+        <div class="bg-[#121212] border border-white/10 max-w-md w-full rounded-2xl p-6 relative shadow-2xl">
+            <button @click="isAdminModalOpen = false" class="absolute top-4 right-4 text-white/40 hover:text-white font-bold text-lg">&times;</button>
+            
+            <div class="text-center space-y-2 mb-6">
+                <div class="text-3xl">🔐</div>
+                <h3 class="font-luxury text-xl font-bold tracking-widest">GATEKEEPER CHALLENGE</h3>
+                <p class="text-xs text-white/40">Input system access node authentication variables to manage ecosystem.</p>
+            </div>
+
+            <div class="space-y-4">
+                <input type="password" x-model="adminGatePassword" placeholder="Enter Access Code..." class="w-full bg-black border border-white/10 rounded-xl px-4 py-3 text-center tracking-widest focus:outline-none focus:border-[#C5A880] text-white">
+                <button @click="validateAdminPasscode()" class="w-full bg-[#C5A880] hover:bg-[#b0936b] text-black font-bold uppercase tracking-widest py-3 rounded-xl text-xs transition">
+                    Authenticate Challenge Token
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function nykApp() {
+            return {
+                // Application Global State Data Matrices
+                searchQuery: '',
+                activeCategory: 'Shoes',
+                isCartOpen: false,
+                isAdminModalOpen: false,
+                viewingAdmin: false,
+                adminGatePassword: '',
+                checkoutStep: 'review', // review -> address -> payment -> success
+                adminFormError: '',
+
+                // Persisted arrays tracking configurations
+                userAccount: null, 
+                products: [],
+                cart: [],
+                orders: [],
+                availableDistricts: [],
+
+                // Indian geographical schema configurations mappings drop down
+                indiaLocationMatrix: {
+                    "Delhi": ["New Delhi", "North Delhi", "South Delhi", "West Delhi"],
+                    "Maharashtra": ["Mumbai City", "Mumbai Suburban", "Pune", "Nagpur", "Thane"],
+                    "Karnataka": ["Bengaluru Urban", "Bengaluru Rural", "Mysuru", "Mangaluru"],
+                    "Haryana": ["Gurugram", "Sonipat", "Faridabad", "Panipat", "Rohtak"],
+                    "Tamil Nadu": ["Chennai", "Coimbatore", "Madurai", "Salem"],
+                    "West Bengal": ["Kolkata", "Howrah", "Darjeeling", "Hooghly"]
+                },
+
+                // Temporary object context allocation properties tracking
+                newProduct: {
+                    name: '', description: '', category: 'Shoes', price: '', colour: '', material: '', quantity: '', images: []
+                },
+                shippingAddress: {
+                    state: '', district: '', detailed: '', phone: ''
+                },
+
+                // Initialization routine allocation loops
+                initApp() {
+                    // Pull and load data metrics directly from standard storage instances to maintain 2nd state visits
+                    this.products = JSON.parse(localStorage.getItem('nyk_products')) || [];
+                    this.orders = JSON.parse(localStorage.getItem('nyk_orders')) || [];
+                    this.userAccount = JSON.parse(localStorage.getItem('nyk_user_session')) || null;
+                    this.cart = JSON.parse(localStorage.getItem('nyk_cart')) || [];
+                },
+
+                // Filter search engine query strings
+                filteredProducts() {
+                    return this.products.filter(p => {
+                        const matchCat = p.category === this.activeCategory;
+                        const matchSearch = this.searchQuery ? (p.name.toLowerCase().includes(this.searchQuery.toLowerCase()) || p.description.toLowerCase().includes(this.searchQuery.toLowerCase())) : true;
+                        return matchCat && matchSearch;
+                    });
+                },
+
+                // Google Authenticators persistence context simulation (Guaranteed 1 single instance session setup tracker)
+                handleGoogleSignIn() {
+                    if (this.userAccount) return; // session exists
+                    const simulatedProfile = {
+                        uid: "google-uid-" + Math.random().toString(36).substr(2, 9),
+                        name: "Premium Guest",
+                        email: "rekha.yash.y@gmail.com"
+                    };
+                    this.userAccount = simulatedProfile;
+                    localStorage.setItem('nyk_user_session', JSON.stringify(simulatedProfile));
+                },
+
+                // Cart management system
+                addToCart(product) {
+                    this.handleGoogleSignIn(); // Force auth logging sequence context
+                    
+                    const existingIndex = this.cart.findIndex(item => item.id === product.id);
+                    if (existingIndex > -1) {
+                        this.cart[existingIndex].qty += 1;
+                    } else {
+                        this.cart.push({
+                            id: product.id,
+                            name: product.name,
+                            price: parseFloat(product.price),
+                            image: product.images && product.images[0] ? product.images[0] : '',
+                            qty: 1
+                        });
+                    }
+                    this.persistCartData();
+                    this.isCartOpen = true;
+                },
+                removeFromCart(itemId) {
+                    this.cart = this.cart.filter(i => i.id !== itemId);
+                    this.persistCartData();
+                },
+                getCartTotal() {
+                    return this.cart.reduce((sum, item) => sum + (item.price * item.qty), 0);
+                },
+                persistCartData() {
+                    localStorage.setItem('nyk_cart', JSON.stringify(this.cart));
+                },
+
+                // Checkout Form Steps Logic Processing Functions
+                proceedToBuyStep() {
+                    this.checkoutStep = 'address';
+                },
+                onStateChange() {
+                    this.availableDistricts = this.indiaLocationMatrix[this.shippingAddress.state] || [];
+                    this.shippingAddress.district = '';
+                },
+                verifyAndGoToPayment() {
+                    if (!this.shippingAddress.state || !this.shippingAddress.district || !this.shippingAddress.detailed || !this.shippingAddress.phone) {
+                        alert("Please complete all address tracking metric parameters configuration fields.");
+                        return;
+                    }
+                    this.checkoutStep = 'payment';
+                },
+                executeFinalPaymentSubmit() {
+                    // Create and append order record mapping log to array systems variables
+                    const newOrderRecord = {
+                        id: "NYK-ORD-" + Math.floor(100000 + Math.random() * 900000),
+                        date: new Date().toLocaleDateString('en-IN', { year: 'numeric', month: 'short', day: 'numeric' }),
+                        total: this.getCartTotal(),
+                        customerName: this.userAccount ? this.userAccount.name : "Anonymous Collector",
+                        state: this.shippingAddress.state,
+                        district: this.shippingAddress.district,
+                        address: this.shippingAddress.detailed,
+                        phone: this.shippingAddress.phone,
+                        items: JSON.parse(JSON.stringify(this.cart))
+                    };
+
+                    this.orders.push(newOrderRecord);
+                    localStorage.setItem('nyk_orders', JSON.stringify(this.orders));
+                    
+                    // Flush the current active cart tracking elements
+                    this.cart = [];
+                    this.persistCartData();
+                    this.checkoutStep = 'success';
+                },
+                closeCheckoutWorkflow() {
+                    this.isCartOpen = false;
+                    this.checkoutStep = 'review';
+                    this.shippingAddress = { state: '', district: '', detailed: '', phone: '' };
+                },
+
+                // Security Challenge Processing Layer System Engine
+                validateAdminPasscode() {
+                    if (this.adminGatePassword === 'app...or2') {
+                        this.isAdminModalOpen = false;
+                        this.viewingAdmin = true;
+                        this.adminGatePassword = '';
+                        // Instantly initialize Chart Canvas logs rendering context loop metrics processing execution layout
+                        this.$nextTick(() => { this.renderAnalyticsGraph(); });
+                    } else {
+                        alert("SECURITY CHALLENGE AUTHENTICATION REJECTED. CREDENTIAL FAILURE.");
+                    }
+                },
+
+                // Image conversion base64 context strings pipeline loop mappings
+                handleImageSelection(event) {
+                    const files = event.target.files;
+                    this.newProduct.images = [];
+                    for (let i = 0; i < files.length; i++) {
+                        const reader = new FileReader();
+                        reader.onload = (e) => {
+                            this.newProduct.images.push(e.target.result);
+                        };
+                        reader.readAsDataURL(files[i]);
+                    }
+                },
+
+                // Upload item workflow from validation checkpoints metrics engine
+                uploadProduct() {
+                    const np = this.newProduct;
+                    if (!np.name || !np.description || !np.price || !np.colour || !np.material || !np.quantity || np.images.length === 0) {
+                        this.adminFormError = "Incomplete";
+                        return;
+                    }
+                    this.adminFormError = '';
+
+                    const productPayload = {
+                        id: "NYK-PRD-" + Date.now(),
+                        name: np.name,
+                        description: np.description,
+                        category: np.category,
+                        price: parseFloat(np.price),
+                        colour: np.colour,
+                        material: np.material,
+                        quantity: parseInt(np.quantity),
+                        images: np.images
+                    };
+
+                    this.products.push(productPayload);
+                    localStorage.setItem('nyk_products', JSON.stringify(this.products));
+
+                    // Reset product form configuration properties model fields instances context parameters
+                    this.newProduct = { name: '', description: '', category: 'Shoes', price: '', colour: '', material: '', quantity: '', images: [] };
+                    document.getElementById('productImages').value = '';
+                    alert("Inventory deployment uploaded securely and pushed live to customer storefront view.");
+                },
+
+                // Update stock configuration modifications
+                updateStock(productId, delta) {
+                    const idx = this.products.findIndex(p => p.id === productId);
+                    if (idx > -1) {
+                        this.products[idx].quantity = Math.max(0, this.products[idx].quantity + delta);
+                        localStorage.setItem('nyk_products', JSON.stringify(this.products));
+                    }
+                },
+                deleteProduct(productId) {
+                    if (confirm("Confirm removal mapping operation against this active configuration item variable?")) {
+                        this.products = this.products.filter(p => p.id !== productId);
+                        localStorage.setItem('nyk_products', JSON.stringify(this.products));
+                    }
+                },
+
+                // Render ChartJS configuration map canvas graphics loops
+                renderAnalyticsGraph() {
+                    const ctx = document.getElementById('salesChart').getContext('2d');
+                    
+                    // Aggregate values by date string parameters elements loop metrics mappings
+                    const salesMap = {};
+                    this.orders.forEach(o => {
+                        salesMap[o.date] = (salesMap[o.date] || 0) + o.total;
+                    });
+
+                    const labelDates = Object.keys(salesMap).slice(-7); // take last 7 data entries log sequences
+                    const chartData = labelDates.map(d => salesMap[d]);
+
+                    if (window.nykChartInstance) window.nykChartInstance.destroy();
+
+                    window.nykChartInstance = new Chart(ctx, {
+                        type: 'line',
+                        data: {
+                            labels: labelDates.length > 0 ? labelDates : ['Today'],
+                            datasets: [{
+                                label: 'Revenue Scaled (₹)',
+                                data: chartData.length > 0 ? chartData : [0],
+                                borderColor: '#C5A880',
+                                backgroundColor: 'rgba(197, 168, 128, 0.1)',
+                                borderWidth: 2,
+                                fill: true,
+                                tension: 0.4
+                            }]
+                        },
+                        options: {
+                            responsive: true,
+                            maintainAspectRatio: false,
+                            plugins: { legend: { display: false } },
+                            scales: {
+                                y: { grid: { color: 'rgba(255,255,255,0.05)' }, ticks: { color: 'rgba(255,255,255,0.4)' } },
+                                x: { grid: { display: false }, ticks: { color: 'rgba(255,255,255,0.4)' } }
+                            }
+                        }
+                    });
+                },
+
+                // Global smooth utility navigation interface scrolling anchor point logic processing routine
+                scrollTo(id) {
+                    document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' });
+                }
+            }
+        }
+    </script>
+</body>
+</html>
